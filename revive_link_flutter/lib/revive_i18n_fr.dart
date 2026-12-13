@@ -794,6 +794,8 @@ const Map<String, String> kFrenchStrings = <String, String>{
   'Oct': 'oct.',
   'Nov': 'nov.',
   'Dec': 'déc.',
+  'Auto-connect to your server': 'Connexion automatique à ton serveur',
+  'After launching the game, open the console (F8) and type open 127.0.0.1 automatically.': 'Après le lancement du jeu, ouvre automatiquement la console (F8) et tape open 127.0.0.1.',
 };
 
 const List<List<String>> kFrenchTemplates = <List<String>>[
@@ -1144,4 +1146,5 @@ const List<List<String>> kFrenchTemplates = <List<String>>[
   <String>['{} file{}', '{} fichier{}'],
   <String>['{} left', '{} restant(s)'],
   <String>['ETA {}{}', 'Temps restant {}{}'],
+  <String>['Auto-connect: {}', 'Connexion automatique : {}'],
 ];
