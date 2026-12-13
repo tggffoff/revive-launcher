@@ -45,7 +45,7 @@ The build script auto-detects Visual Studio C++ Build Tools with `vswhere` when
 That outputs:
 
 - `discord_rpc_proxy/build/discord-rpc.dll`
-- `atlas_link_flutter/assets/dlls/discord-rpc.dll` (copied automatically)
+- `revive_link_flutter/assets/dlls/discord-rpc.dll` (copied automatically)
 
 ## Runtime Behavior In Atlas
 

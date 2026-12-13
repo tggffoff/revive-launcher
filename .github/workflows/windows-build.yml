@@ -23,21 +23,21 @@ jobs:
           cache: true
 
       - name: Update incompatible Font Awesome lockfile entry
-        working-directory: atlas_link_flutter
+        working-directory: revive_link_flutter
         run: flutter pub upgrade font_awesome_flutter
 
       - name: Resolve dependencies
-        working-directory: atlas_link_flutter
+        working-directory: revive_link_flutter
         run: flutter pub get
 
       - name: Build Windows release
-        working-directory: atlas_link_flutter
+        working-directory: revive_link_flutter
         run: flutter build windows --release
 
       - name: Verify complete Flutter release bundle
         shell: pwsh
         run: |
-          $release = "atlas_link_flutter/build/windows/x64/runner/Release"
+          $release = "revive_link_flutter/build/windows/x64/runner/Release"
           if (!(Test-Path $release)) { throw "Release directory missing: $release" }
           $exe = Get-ChildItem $release -Filter "*.exe" -File | Select-Object -First 1
           if (!$exe) { throw "No application EXE found in $release" }
@@ -51,6 +51,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Revive-Windows-Release-Full
-          path: atlas_link_flutter/build/windows/x64/runner/Release/
+          path: revive_link_flutter/build/windows/x64/runner/Release/
           if-no-files-found: error
           retention-days: 14

@@ -11,13 +11,15 @@ $ErrorActionPreference = "Stop"
 
 function Write-Step {
   param([string]$Message)
-  Write-Host "[ATLAS-Link Installer] $Message" -ForegroundColor Cyan
+  Write-Host "[Revive Installer] $Message" -ForegroundColor Cyan
 }
 
-function Stop-AtlasLinkProcesses {
+function Stop-ReviveProcesses {
   $names = @(
+    'Revive',
     'ATLAS Link',
-    'atlas_link_flutter'
+    'atlas_link_flutter',
+    'revive_link_flutter'
   )
 
   foreach ($name in $names) {
@@ -118,7 +120,7 @@ function Get-VcRedistPath {
     return [string]$resolvedRepoCopy
   }
 
-  $cacheDir = Join-Path $env:TEMP "ATLAS-Link"
+  $cacheDir = Join-Path $env:TEMP "Revive"
   if (-not (Test-Path $cacheDir)) {
     New-Item -ItemType Directory -Path $cacheDir | Out-Null
   }
@@ -187,7 +189,7 @@ function Get-ReleaseExecutableName {
 function New-InstallerSourceStage {
   param([string]$ReleaseDir)
 
-  $stageRoot = Join-Path $env:TEMP "ATLAS-Link\installer-source"
+  $stageRoot = Join-Path $env:TEMP "Revive\installer-source"
   Remove-DirWithRetry -Path $stageRoot
   New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
 
@@ -225,7 +227,7 @@ function New-BackendPayloadZip {
   # slow and fragile (it can trip over deep node_modules paths / OneDrive
   # on-demand placeholders). Only the single wrapper exe needs staging so it
   # lands under bin/ in the archive root.
-  $tmpBinParent = Join-Path $env:TEMP ("ATLAS-Link\backend-bin-" + $BackendFolderName)
+  $tmpBinParent = Join-Path $env:TEMP ("Revive\backend-bin-" + $BackendFolderName)
   $tmpBin = Join-Path $tmpBinParent "bin"
   Remove-DirWithRetry -Path $tmpBinParent
   New-Item -ItemType Directory -Path $tmpBin -Force | Out-Null
@@ -241,10 +243,10 @@ function New-BackendPayloadZip {
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Resolve-Path (Join-Path $scriptDir "..")
-$flutterDir = Join-Path $repoRoot "atlas_link_flutter"
+$flutterDir = Join-Path $repoRoot "revive_link_flutter"
 $pubspecPath = Join-Path $flutterDir "pubspec.yaml"
 $releaseDir = Join-Path $flutterDir "build\windows\x64\runner\Release"
-$installerScript = Join-Path $scriptDir "ATLAS-Link.iss"
+$installerScript = Join-Path $scriptDir "Revive.iss"
 $distDir = Join-Path $repoRoot "dist"
 $setupIcon = Join-Path $flutterDir "windows\runner\resources\app_icon.ico"
 $updateNotes = Join-Path $repoRoot "update-notes.md"
@@ -294,20 +296,21 @@ if (-not $SkipFlutterBuild) {
     Write-Step "Running flutter clean"
 
     # Release builds can fail to clean/rebuild if a previous app binary is
-    # still running (or held by AV/indexers). Stop ATLAS Link and best-effort
+    # still running (or held by AV/indexers). Stop Revive and best-effort
     # remove common locked outputs before cleaning.
-    Stop-AtlasLinkProcesses
+    Stop-ReviveProcesses
     $releaseOutputDir = Join-Path $flutterDir 'build\windows\x64\runner\Release'
     Remove-FileWithRetry -Path (Join-Path $releaseOutputDir 'atlas_link_flutter.exe')
     Remove-FileWithRetry -Path (Join-Path $releaseOutputDir 'ATLAS Link.exe')
+    Remove-FileWithRetry -Path (Join-Path $releaseOutputDir 'Revive.exe')
 
     Push-Location $flutterDir
     try {
       try {
         flutter clean
       } catch {
-        Write-Step "flutter clean failed (likely locked files). Attempting to stop ATLAS Link and retry..."
-        Stop-AtlasLinkProcesses
+        Write-Step "flutter clean failed (likely locked files). Attempting to stop Revive and retry..."
+        Stop-ReviveProcesses
         Start-Sleep -Milliseconds 350
         try {
           flutter clean
@@ -394,7 +397,7 @@ Write-Step "Found executable: $executableName"
 # If we previously renamed it to "ATLAS Link.exe" and then built again, both files can
 # exist and the renamed one may be stale. Prefer renaming the fresh Flutter output
 # when present so the installer always packages the latest build.
-$desiredExecutableName = "ATLAS Link.exe"
+$desiredExecutableName = "Revive.exe"
 $desiredExecutablePath = Join-Path $releaseDir $desiredExecutableName
 $flutterOutputExecutablePath = Join-Path $releaseDir "atlas_link_flutter.exe"
 
@@ -430,7 +433,7 @@ Get-ChildItem -Path $releaseDir -Filter *.exe -File |
     Remove-Item -Path $_.FullName -Force
   }
 
-$outputBaseFilename = "ATLAS Link Setup-$version"
+$outputBaseFilename = "Revive-Setup"
 
 if ($SkipInnoCompile) {
   Write-Step "Skipping Inno compilation. Release output is ready at $releaseDir"

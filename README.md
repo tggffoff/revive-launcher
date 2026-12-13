@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="520" alt="Revive" src="atlas_link_flutter/assets/images/revive_wordmark.png" />
+  <img width="520" alt="Revive" src="revive_link_flutter/assets/images/revive_wordmark.png" />
 </p>
 
 <h1 align="center">Revive</h1>
@@ -68,8 +68,8 @@ Revive is an independent rebrand and is not an official release of ATLAS Link. T
 ## Project structure
 
 ```text
-ATLAS-Link-main/
-├── atlas_link_flutter/       Flutter desktop application
+revive-launcher/
+├── revive_link_flutter/       Flutter desktop application
 ├── discord_rpc_proxy/        Discord RPC proxy source/build files
 ├── installer/                Windows installer scripts
 ├── network-gate/             Network access helper
@@ -92,8 +92,8 @@ ATLAS-Link-main/
 
 ```powershell
 git clone <YOUR-REVIVE-REPOSITORY-URL>
-cd ATLAS-Link-main
-cd atlas_link_flutter
+cd revive-launcher
+cd revive_link_flutter
 flutter pub get
 ```
 
@@ -102,13 +102,13 @@ flutter pub get
 From the repository root:
 
 ```powershell
-.\launch-atlas-link.cmd
+.\launch-revive.cmd
 ```
 
 Or from the Flutter project directory:
 
 ```powershell
-cd atlas_link_flutter
+cd revive_link_flutter
 flutter run -d windows
 ```
 

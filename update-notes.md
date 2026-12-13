@@ -1,4 +1,4 @@
-<!-- version: 2.0.7 -->
+<!-- version: 2.0.0 -->
 <!--
 Markdown Quick Key
 - Headings: `#`, `##`, `###`
@@ -14,8 +14,12 @@ Markdown Quick Key
 
 ---
 
-# Improvements
-- Restored support for the original ATLAS Backend
-- Added a repair option for incomplete backend installations
+# Revive 2.0
+- New name, new look: ATLAS Link is now **Revive**
+- Whole launcher translated to French (switch English / Français in Settings > Appearance)
+- New animated startup intro and a new static Fortnite collage background
+- New Home page: Revive Discord banner and real stats (playtime, versions, games launched per version)
+- 3 new panel styles (Neon, Aurora, Crystal) and 3 new panel colors
+- Cleaner logo and wordmark with no background
 
-[Full Release Notes](https://github.com/cipherfps/ATLAS-Link/releases)
+[Revive on GitHub](https://github.com/tggffoff/revive-launcher/releases)
