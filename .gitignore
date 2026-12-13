@@ -14,10 +14,10 @@ Desktop.ini
 .refs/
 .tmp_atlas_backend/
 node_modules/
-!atlas_link_flutter/assets/backend/neonite_v2/node_modules/
-!atlas_link_flutter/assets/backend/neonite_v2/node_modules/**
-!atlas_link_flutter/assets/backend/lawinserver/node_modules/
-!atlas_link_flutter/assets/backend/lawinserver/node_modules/**
+!revive_link_flutter/assets/backend/neonite_v2/node_modules/
+!revive_link_flutter/assets/backend/neonite_v2/node_modules/**
+!revive_link_flutter/assets/backend/lawinserver/node_modules/
+!revive_link_flutter/assets/backend/lawinserver/node_modules/**
 
 # Logs / temp
 *.log
@@ -29,12 +29,12 @@ dist/
 coverage/
 
 # Flutter desktop project outputs
-atlas_link_flutter/.dart_tool/
-atlas_link_flutter/.flutter-plugins-dependencies
-atlas_link_flutter/.pub/
-atlas_link_flutter/.pub-cache/
-atlas_link_flutter/build/
-atlas_link_flutter/windows/flutter/ephemeral/
-atlas_link_flutter/windows/flutter/generated_plugin_registrant.cc
-atlas_link_flutter/windows/flutter/generated_plugin_registrant.h
-atlas_link_flutter/windows/flutter/generated_plugins.cmake
+revive_link_flutter/.dart_tool/
+revive_link_flutter/.flutter-plugins-dependencies
+revive_link_flutter/.pub/
+revive_link_flutter/.pub-cache/
+revive_link_flutter/build/
+revive_link_flutter/windows/flutter/ephemeral/
+revive_link_flutter/windows/flutter/generated_plugin_registrant.cc
+revive_link_flutter/windows/flutter/generated_plugin_registrant.h
+revive_link_flutter/windows/flutter/generated_plugins.cmake

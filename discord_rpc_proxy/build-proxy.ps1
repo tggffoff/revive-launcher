@@ -79,8 +79,8 @@ $buildDir = Join-Path $scriptDir "build"
 $sourceFile = Join-Path $scriptDir "discord_rpc_proxy.cpp"
 $defFile = Join-Path $scriptDir "discord-rpc.def"
 $outputDll = Join-Path $buildDir "discord-rpc.dll"
-$assetDll = Join-Path $repoRoot "atlas_link_flutter\assets\dlls\discord-rpc.dll"
-$versionSource = Join-Path $repoRoot "atlas_link_flutter\lib\main.dart"
+$assetDll = Join-Path $repoRoot "revive_link_flutter\assets\dlls\discord-rpc.dll"
+$versionSource = Join-Path $repoRoot "revive_link_flutter\lib\main.dart"
 $launcherVersion = Get-LauncherVersion -VersionSource $versionSource
 $escapedLauncherVersion = $launcherVersion.Replace("\", "\\").Replace('"', '\"')
 

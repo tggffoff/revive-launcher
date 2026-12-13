@@ -43,11 +43,11 @@
 // lands on the quoted text, search for the text, don't assume the port changed.
 // -----------------------------------------------------------------------------
 // TCP 3551  LawinServer / "ATLAS Backend" HTTP backend.
-//           - atlas_link_flutter/assets/backend/lawinserver/index.js:28-29
+//           - revive_link_flutter/assets/backend/lawinserver/index.js:28-29
 //               const port = process.env.PORT || 3551;  -> express.listen(port)
-//           - atlas_link_flutter/lib/main.dart:725
+//           - revive_link_flutter/lib/main.dart:725
 //               static const int defaultBackendPort = 3551;   (BackendProxyRouting)
-//           - atlas_link_flutter/lib/main.dart:41288  remoteBackendPort: 3551
+//           - revive_link_flutter/lib/main.dart:41288  remoteBackendPort: 3551
 //               (the shipped LauncherSettings defaults)
 //           Crosses the mesh: main.dart:16463 _useMeshPeerAsRemoteBackend()
 //           points remoteBackendHost at peer.tailscaleIp (main.dart:16470) and
@@ -56,15 +56,15 @@
 //           that host:port over TCP.
 //
 // TCP 5595  Neonite V2 HTTP backend (the other embedded backend choice).
-//           - atlas_link_flutter/assets/backend/neonite_v2/app.js:74-75
+//           - revive_link_flutter/assets/backend/neonite_v2/app.js:74-75
 //               sails.lift({ port: 5595, ... })
-//           - atlas_link_flutter/lib/main.dart:815
+//           - revive_link_flutter/lib/main.dart:815
 //               EmbeddedBackendType.neoniteV2.defaultPort => 5595
 //           Same remote-backend path as 3551 — a player hosting Neonite hands
 //           out <tailscale-ip>:5595.
 //
 // UDP 7777  Fortnite game server (the actual match traffic).
-//           - atlas_link_flutter/lib/main.dart:1080
+//           - revive_link_flutter/lib/main.dart:1080
 //               static const int _defaultGameServerPort = 7777;
 //           - It is UDP, not TCP: main.dart:11254-11268 _pingGameServerPort()
 //               uses RawDatagramSocket.bind(...) + socket.send(...) to probe it.

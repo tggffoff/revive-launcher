@@ -877,7 +877,7 @@ async function handleAdminKickAll(env) {
 /**
  * Lowercase a value into the DNS-label-safe slug the launcher builds hostnames
  * from (`[a-z0-9-]`, no leading/trailing or doubled hyphens). Mirrors
- * `slugify` in atlas_link_flutter/lib/tailscale_mesh.dart — keep them in step.
+ * `slugify` in revive_link_flutter/lib/tailscale_mesh.dart — keep them in step.
  */
 function slugify(input, maxLen = 24) {
   let out = '';
