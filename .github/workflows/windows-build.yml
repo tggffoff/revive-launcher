@@ -3,7 +3,7 @@ name: Revive Windows Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']
 
 permissions:
   contents: read

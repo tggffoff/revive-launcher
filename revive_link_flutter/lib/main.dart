@@ -16087,7 +16087,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
             if (!peer.isSelf) ...[
               _versionCardAction(
                 icon: Icons.cloud_rounded,
-                tooltip: trN('Use as remote backend'),
+                tooltip: tr('Use as remote backend'),
                 onTap: busy
                     ? null
                     : () => unawaited(_useMeshPeerAsRemoteBackend(peer)),
@@ -16096,7 +16096,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
             ],
             _versionCardAction(
               icon: Icons.copy_rounded,
-              tooltip: trN('Copy IP'),
+              tooltip: tr('Copy IP'),
               onTap: busy ? null : () => unawaited(onCopyIp(peer.tailscaleIp)),
             ),
           ],
@@ -21475,7 +21475,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
                                                             icon: Icons
                                                                 .edit_rounded,
                                                             tooltip:
-                                                                trN('Edit preset'),
+                                                                tr('Edit preset'),
                                                             onTap: busy
                                                                 ? null
                                                                 : () => unawaited(
@@ -21488,7 +21488,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
                                                             icon: Icons
                                                                 .delete_outline_rounded,
                                                             tooltip:
-                                                                trN('Delete preset'),
+                                                                tr('Delete preset'),
                                                             onTap: busy
                                                                 ? null
                                                                 : () => unawaited(
@@ -27424,7 +27424,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       );
       final clearAllButton = _versionCardAction(
         icon: Icons.delete_sweep_rounded,
-        tooltip: trN(_hasModDownloadLockedVersions()
+        tooltip: tr(_hasModDownloadLockedVersions()
             ? 'Finish mod download before clearing builds'
             : 'Clear all versions'),
         onTap: _hasModDownloadLockedVersions()
@@ -27433,7 +27433,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       );
       final sortButton = _versionCardAction(
         icon: _librarySortIcon,
-        tooltip: trN(_librarySortTooltip),
+        tooltip: tr(_librarySortTooltip),
         iconRotation: _librarySortMode == _LibrarySortMode.lowestFirst ? pi : 0,
         onTap: _advanceLibrarySortMode,
       );
@@ -28292,7 +28292,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
     );
     final refresh = _versionCardAction(
       icon: Icons.refresh_rounded,
-      tooltip: trN('Refresh mods'),
+      tooltip: tr('Refresh mods'),
       busy: _modsLoading,
       onTap: _modsLoading
           ? null
@@ -28300,7 +28300,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
     );
     final updateAll = _versionCardAction(
       icon: Icons.upgrade_rounded,
-      tooltip: trN('Update all mods'),
+      tooltip: tr('Update all mods'),
       busy: _updatingAllAtlasMods,
       onTap: (_updatingAllAtlasMods || _modsLoading)
           ? null
@@ -28308,7 +28308,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
     );
     final clearInstalled = _versionCardAction(
       icon: Icons.delete_sweep_rounded,
-      tooltip: trN('Clear all installed mods'),
+      tooltip: tr('Clear all installed mods'),
       onTap: hasInstalledMods
           ? () => unawaited(_clearInstalledAtlasMods())
           : null,
@@ -28318,7 +28318,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
     final sortDisabled = _modsInstalledFilter == _ModsInstalledFilter.recent;
     final sort = _versionCardAction(
       icon: _modsSortIcon,
-      tooltip: trN(sortDisabled
+      tooltip: tr(sortDisabled
           ? 'Sorting by version (switch off Recent to use)'
           : _modsSortTooltip),
       iconRotation: _modsSortMode == _ModsSortMode.lowestFirst ? pi : 0,
@@ -30788,12 +30788,12 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
                   );
                   final clearTimeButton = _versionCardAction(
                     icon: Icons.delete_sweep_rounded,
-                    tooltip: trN('Clear all tracked time'),
+                    tooltip: tr('Clear all tracked time'),
                     onTap: () => unawaited(_clearAllTrackedTime()),
                   );
                   final statsSortButton = _versionCardAction(
                     icon: _statsSortIcon,
-                    tooltip: trN(_statsSortTooltip),
+                    tooltip: tr(_statsSortTooltip),
                     iconRotation:
                         _statsSortMode == _StatsSortMode.lowestTimeFirst
                         ? pi
@@ -31447,7 +31447,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
                                     icon: favorite
                                         ? Icons.star_rounded
                                         : Icons.star_border_rounded,
-                                    tooltip: trN(favorite
+                                    tooltip: tr(favorite
                                         ? 'Remove favorite'
                                         : 'Favorite build'),
                                     iconColor: favorite
@@ -31459,7 +31459,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
                                   const SizedBox(width: 6),
                                   _versionCardAction(
                                     icon: Icons.edit_rounded,
-                                    tooltip: trN(lockedByModDownload
+                                    tooltip: tr(lockedByModDownload
                                         ? 'Finish mod download before editing'
                                         : 'Edit build'),
                                     onTap: lockedByModDownload
@@ -31469,7 +31469,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
                                   const SizedBox(width: 6),
                                   _versionCardAction(
                                     icon: Icons.delete_outline_rounded,
-                                    tooltip: trN(lockedByModDownload
+                                    tooltip: tr(lockedByModDownload
                                         ? 'Finish mod download before removing'
                                         : 'Remove build'),
                                     onTap: lockedByModDownload
@@ -35035,7 +35035,7 @@ foreach ($app in $appPaths) {
 
       final clearAllIconButton = _versionCardAction(
         icon: Icons.delete_sweep_rounded,
-        tooltip: trN('Clear all saved backends'),
+        tooltip: tr('Clear all saved backends'),
         onTap: () => unawaited(_clearAllSavedBackends()),
       );
 
@@ -35205,13 +35205,13 @@ foreach ($app in $appPaths) {
                             const SizedBox(width: 10),
                             _versionCardAction(
                               icon: Icons.edit_rounded,
-                              tooltip: trN('Edit backend'),
+                              tooltip: tr('Edit backend'),
                               onTap: () => unawaited(_editSavedBackend(entry)),
                             ),
                             const SizedBox(width: 6),
                             _versionCardAction(
                               icon: Icons.delete_outline_rounded,
-                              tooltip: trN('Delete backend'),
+                              tooltip: tr('Delete backend'),
                               onTap: () =>
                                   unawaited(_removeSavedBackend(entry)),
                             ),
@@ -36883,19 +36883,19 @@ foreach ($app in $appPaths) {
                   runSpacing: 8,
                   children: [
                     dataActionButton(
-                      tooltip: trN('View Internal Files'),
+                      tooltip: tr('View Internal Files'),
                       icon: Icons.folder_rounded,
                       color: const Color(0xFF1E88E5),
                       onPressed: _openInternalFiles,
                     ),
                     dataActionButton(
-                      tooltip: trN('DLL Presets'),
+                      tooltip: tr('DLL Presets'),
                       icon: Icons.tune_rounded,
                       color: const Color(0xFFDEAF37),
                       onPressed: _showDllPresetsDialog,
                     ),
                     dataActionButton(
-                      tooltip: trN(_updatingDefaultDlls
+                      tooltip: tr(_updatingDefaultDlls
                           ? 'Restoring and Updating DLLs...'
                           : 'Restore DLLs'),
                       icon: Icons.system_update_alt_rounded,
@@ -36917,7 +36917,7 @@ foreach ($app in $appPaths) {
                           : null,
                     ),
                     dataActionButton(
-                      tooltip: trN('Reset Launcher'),
+                      tooltip: tr('Reset Launcher'),
                       icon: Icons.restart_alt_rounded,
                       color: const Color(0xFFB3261E),
                       onPressed: _resetLauncher,
