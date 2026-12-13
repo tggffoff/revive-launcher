@@ -2,7 +2,7 @@ name: Revive Setup (installateur)
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']
   workflow_dispatch:
     inputs:
       tag:
@@ -101,6 +101,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Revive-Setup.exe to a Release
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $repo = "${{ github.repository }}"
