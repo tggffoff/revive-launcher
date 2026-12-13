@@ -11,14 +11,12 @@ $ErrorActionPreference = "Stop"
 
 function Write-Step {
   param([string]$Message)
-  Write-Host "[Revive Installer] $Message" -ForegroundColor Cyan
+  Write-Host "[ATLAS-Link Installer] $Message" -ForegroundColor Cyan
 }
 
-function Stop-ReviveProcesses {
+function Stop-AtlasLinkProcesses {
   $names = @(
-    'Revive',
     'ATLAS Link',
-    'atlas_link_flutter',
     'revive_link_flutter'
   )
 
@@ -120,7 +118,7 @@ function Get-VcRedistPath {
     return [string]$resolvedRepoCopy
   }
 
-  $cacheDir = Join-Path $env:TEMP "Revive"
+  $cacheDir = Join-Path $env:TEMP "ATLAS-Link"
   if (-not (Test-Path $cacheDir)) {
     New-Item -ItemType Directory -Path $cacheDir | Out-Null
   }
@@ -189,7 +187,7 @@ function Get-ReleaseExecutableName {
 function New-InstallerSourceStage {
   param([string]$ReleaseDir)
 
-  $stageRoot = Join-Path $env:TEMP "Revive\installer-source"
+  $stageRoot = Join-Path $env:TEMP "ATLAS-Link\installer-source"
   Remove-DirWithRetry -Path $stageRoot
   New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
 
@@ -227,7 +225,7 @@ function New-BackendPayloadZip {
   # slow and fragile (it can trip over deep node_modules paths / OneDrive
   # on-demand placeholders). Only the single wrapper exe needs staging so it
   # lands under bin/ in the archive root.
-  $tmpBinParent = Join-Path $env:TEMP ("Revive\backend-bin-" + $BackendFolderName)
+  $tmpBinParent = Join-Path $env:TEMP ("ATLAS-Link\backend-bin-" + $BackendFolderName)
   $tmpBin = Join-Path $tmpBinParent "bin"
   Remove-DirWithRetry -Path $tmpBinParent
   New-Item -ItemType Directory -Path $tmpBin -Force | Out-Null
@@ -296,21 +294,20 @@ if (-not $SkipFlutterBuild) {
     Write-Step "Running flutter clean"
 
     # Release builds can fail to clean/rebuild if a previous app binary is
-    # still running (or held by AV/indexers). Stop Revive and best-effort
+    # still running (or held by AV/indexers). Stop ATLAS Link and best-effort
     # remove common locked outputs before cleaning.
-    Stop-ReviveProcesses
+    Stop-AtlasLinkProcesses
     $releaseOutputDir = Join-Path $flutterDir 'build\windows\x64\runner\Release'
     Remove-FileWithRetry -Path (Join-Path $releaseOutputDir 'atlas_link_flutter.exe')
     Remove-FileWithRetry -Path (Join-Path $releaseOutputDir 'ATLAS Link.exe')
-    Remove-FileWithRetry -Path (Join-Path $releaseOutputDir 'Revive.exe')
 
     Push-Location $flutterDir
     try {
       try {
         flutter clean
       } catch {
-        Write-Step "flutter clean failed (likely locked files). Attempting to stop Revive and retry..."
-        Stop-ReviveProcesses
+        Write-Step "flutter clean failed (likely locked files). Attempting to stop ATLAS Link and retry..."
+        Stop-AtlasLinkProcesses
         Start-Sleep -Milliseconds 350
         try {
           flutter clean
