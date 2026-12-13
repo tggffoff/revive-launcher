@@ -2,11 +2,11 @@ name: Revive Setup (installateur)
 
 on:
   push:
-    branches: [main, 'ci/**']
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag de Release (laisse vide : v + version du pubspec, ex. v2.0.0)"
+        description: "Tag de Release (laisse vide pour utiliser 'latest')"
         required: false
         default: ""
 
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   setup:
-    name: Build Revive-Setup.exe et Revive.exe
+    name: Build Revive-Setup.exe
     runs-on: windows-latest
     env:
       TAG: ${{ inputs.tag }}
@@ -93,14 +93,6 @@ jobs:
           if (-not (Test-Path "dist/Revive-Setup.exe")) { throw "dist/Revive-Setup.exe introuvable" }
           Get-Item "dist/Revive-Setup.exe" | Format-List Name, Length
 
-      - name: Create portable Revive.exe package (zip)
-        shell: pwsh
-        run: |
-          $release = "revive_link_flutter/build/windows/x64/runner/Release"
-          if (-not (Test-Path "$release/Revive.exe")) { throw "Revive.exe introuvable dans $release" }
-          Compress-Archive -Path "$release/*" -DestinationPath "dist/Revive-Windows.zip" -Force
-          Get-Item "dist/Revive-Windows.zip" | Format-List Name, Length
-
       - name: Upload Revive-Setup.exe
         uses: actions/upload-artifact@v4
         with:
@@ -108,31 +100,17 @@ jobs:
           path: dist/Revive-Setup.exe
           if-no-files-found: error
 
-      - name: Upload Revive-Windows.zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: Revive-Windows
-          path: dist/Revive-Windows.zip
-          if-no-files-found: error
-
-      - name: Publish to a GitHub Release
-        if: github.ref == 'refs/heads/main'
+      - name: Publish Revive-Setup.exe to a Release
         shell: pwsh
         run: |
           $repo = "${{ github.repository }}"
           $tag = $env:TAG
-          if (-not $tag) {
-            $line = Get-Content "revive_link_flutter/pubspec.yaml" | Where-Object { $_ -match '^version:\s*' } | Select-Object -First 1
-            $ver = ($line -replace '^version:\s*', '').Trim() -replace '\+.*$', ''
-            $tag = "v$ver"
-          }
-          Write-Host "Release tag: $tag"
+          if (-not $tag) { $tag = "latest" }
           gh release view "$tag" --repo $repo *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload "$tag" dist/Revive-Setup.exe dist/Revive-Windows.zip --clobber --repo $repo
+            gh release upload "$tag" dist/Revive-Setup.exe --clobber --repo $repo
           } else {
-            gh release create "$tag" dist/Revive-Setup.exe dist/Revive-Windows.zip --title "Revive $tag" --notes "Revive $tag - installateur Windows (Revive-Setup.exe) ou version portable (Revive-Windows.zip, lance Revive.exe)." --repo $repo
+            gh release create "$tag" dist/Revive-Setup.exe --title "Revive Setup ($tag)" --notes "Installateur Windows de Revive." --repo $repo
           }
           if ($LASTEXITCODE -ne 0) { throw "Publication de la Release echouee" }
-          Write-Host "Setup : https://github.com/$repo/releases/download/$tag/Revive-Setup.exe"
-          Write-Host "Portable : https://github.com/$repo/releases/download/$tag/Revive-Windows.zip"
+          Write-Host "Lien: https://github.com/$repo/releases/download/$tag/Revive-Setup.exe"
