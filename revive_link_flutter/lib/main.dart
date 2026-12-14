@@ -11754,6 +11754,7 @@ for (\$i = 0; \$i -lt 180; \$i++) {
       final report = _InjectionReport(attempts);
 
       state.unrealEngineInjected = true;
+      unawaited(_autoConnectToLocalServer(state));
 
       final requiredFailure = report.firstRequiredFailure;
       if (requiredFailure != null) {
@@ -11781,6 +11782,103 @@ for (\$i = 0; \$i -lt 180; \$i++) {
         message: 'Fortnite running.',
         severity: _UiStatusSeverity.success,
       );
+    }
+  }
+
+  static const Duration _autoConnectDelay = Duration(seconds: 10);
+
+  static const String _autoConnectPowerShellScript = r'''
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class ReviveKeys {
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)] public struct INPUTUNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
+  [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public INPUTUNION u; }
+  [DllImport("user32.dll", SetLastError=true)] public static extern uint SendInput(uint n, INPUT[] i, int size);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  static void Send(ushort vk, ushort scan, uint flags) {
+    INPUT[] a = new INPUT[1];
+    a[0].type = 1; a[0].u.ki.wVk = vk; a[0].u.ki.wScan = scan; a[0].u.ki.dwFlags = flags;
+    SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
+  }
+  public static void Key(ushort vk) { Send(vk, 0, 0); System.Threading.Thread.Sleep(40); Send(vk, 0, 2); }
+  public static void Text(string s) {
+    foreach (char c in s) { Send(0, (ushort)c, 4); System.Threading.Thread.Sleep(15); Send(0, (ushort)c, 6); System.Threading.Thread.Sleep(15); }
+  }
+  public static void Focus(IntPtr h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); ShowWindow(h, 9); SetForegroundWindow(h); }
+}
+'@
+$p = Get-Process -Id __PID__ -ErrorAction Stop
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 40 -and $h -eq [IntPtr]::Zero; $i++) {
+  $p.Refresh()
+  $h = $p.MainWindowHandle
+  if ($h -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 500 }
+}
+if ($h -eq [IntPtr]::Zero) { Write-Output 'NOWINDOW'; exit 2 }
+[ReviveKeys]::Focus($h)
+Start-Sleep -Milliseconds 700
+[ReviveKeys]::Key(0x77)
+Start-Sleep -Milliseconds 600
+[ReviveKeys]::Text('__CMD__')
+Start-Sleep -Milliseconds 300
+[ReviveKeys]::Key(0x0D)
+Write-Output 'OK'
+''';
+
+  /// Opens the in-game console (F8) and types `open 127.0.0.1` once the local
+  /// game server is ready, so the player does not have to do it by hand.
+  Future<void> _autoConnectToLocalServer(_FortniteProcessState state) async {
+    if (!Platform.isWindows) return;
+    if (state.host || state.killed || state.exited) return;
+    if (!_settings.autoConnectLocalServer) return;
+    final hasLocalServer =
+        state.child != null ||
+        _gameServerProcess != null ||
+        _gameServerInstance != null;
+    if (!hasLocalServer) return;
+
+    _log('game', 'Auto-connect: waiting for the local game server...');
+    final listening = await _waitForLocalGameServer();
+    if (state.killed || state.exited) return;
+    if (!listening) {
+      _log('game', 'Auto-connect skipped: local game server not responding.');
+      return;
+    }
+    await Future<void>.delayed(_autoConnectDelay);
+    if (state.killed || state.exited) return;
+
+    final port = _effectiveGameServerPort();
+    final command = port == 7777 ? 'open 127.0.0.1' : 'open 127.0.0.1:$port';
+    final script = _autoConnectPowerShellScript
+        .replaceAll('__PID__', state.pid.toString())
+        .replaceAll('__CMD__', command);
+    final bytes = <int>[];
+    for (final unit in script.codeUnits) {
+      bytes.add(unit & 0xFF);
+      bytes.add((unit >> 8) & 0xFF);
+    }
+    try {
+      _log('game', 'Auto-connect: sending F8 + "$command" to the game.');
+      final result = await Process.run('powershell', <String>[
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-EncodedCommand',
+        base64Encode(bytes),
+      ]);
+      _log(
+        'game',
+        'Auto-connect result: ${result.stdout}${result.stderr}'.trim(),
+      );
+      if (mounted) _toast('Auto-connect: $command');
+    } catch (error) {
+      _log('game', 'Auto-connect failed: $error');
     }
   }
 
@@ -36790,6 +36888,20 @@ foreach ($app in $appPaths) {
             ),
             const SizedBox(height: 8),
             SwitchListTile(
+              value: _settings.autoConnectLocalServer,
+              onChanged: (value) {
+                setState(() {
+                  _settings = _settings.copyWith(autoConnectLocalServer: value);
+                });
+                unawaited(_saveSettings(toast: false));
+              },
+              title: const Text('Auto-connect to your server'),
+              subtitle: const Text(
+                'After launching the game, open the console (F8) and type open 127.0.0.1 automatically.',
+              ),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
               value: _settings.discordRpcEnabled,
               onChanged: (value) {
                 setState(() {
@@ -41442,6 +41554,7 @@ class LauncherSettings {
     required this.backgroundParticlesOpacity,
     required this.startupAnimationEnabled,
     required this.appLanguage,
+    this.autoConnectLocalServer = true,
     required this.updateDefaultDllsOnLaunchEnabled,
     required this.launcherUpdateChecksEnabled,
     required this.backendWorkingDirectory,
@@ -41498,6 +41611,7 @@ class LauncherSettings {
   final double backgroundParticlesOpacity;
   final bool startupAnimationEnabled;
   final String appLanguage;
+  final bool autoConnectLocalServer;
   final bool updateDefaultDllsOnLaunchEnabled;
   final bool launcherUpdateChecksEnabled;
   final String backendWorkingDirectory;
@@ -41624,6 +41738,7 @@ class LauncherSettings {
     double? backgroundParticlesOpacity,
     bool? startupAnimationEnabled,
     String? appLanguage,
+    bool? autoConnectLocalServer,
     bool? updateDefaultDllsOnLaunchEnabled,
     bool? launcherUpdateChecksEnabled,
     String? backendWorkingDirectory,
@@ -41688,6 +41803,8 @@ class LauncherSettings {
       startupAnimationEnabled:
           startupAnimationEnabled ?? this.startupAnimationEnabled,
       appLanguage: appLanguage ?? this.appLanguage,
+      autoConnectLocalServer:
+          autoConnectLocalServer ?? this.autoConnectLocalServer,
       updateDefaultDllsOnLaunchEnabled:
           updateDefaultDllsOnLaunchEnabled ??
           this.updateDefaultDllsOnLaunchEnabled,
@@ -42049,6 +42166,7 @@ class LauncherSettings {
       appLanguage: reviveLanguageFromCode(
         (json['appLanguage'] ?? json['AppLanguage'])?.toString(),
       ).name,
+      autoConnectLocalServer: asBool(json['autoConnectLocalServer'], true),
       updateDefaultDllsOnLaunchEnabled: asBool(
         json['updateDefaultDllsOnLaunchEnabled'] ??
             json['UpdateDefaultDllsOnLaunchEnabled'],
@@ -42199,6 +42317,7 @@ class LauncherSettings {
       'backgroundParticlesOpacity': backgroundParticlesOpacity,
       'startupAnimationEnabled': startupAnimationEnabled,
       'appLanguage': appLanguage,
+      'autoConnectLocalServer': autoConnectLocalServer,
       'updateDefaultDllsOnLaunchEnabled': updateDefaultDllsOnLaunchEnabled,
       'launcherUpdateChecksEnabled': launcherUpdateChecksEnabled,
       'backendWorkingDirectory': backendWorkingDirectory,
