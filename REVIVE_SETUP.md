@@ -22,7 +22,7 @@ The presence invite button points to `https://discord.gg/jgAxnBrP9`.
 
 ## Revive release feed
 
-Self-update checks read the latest GitHub Release of `tggffoff/revive-launcher` and look for an asset whose name contains `revive` (e.g. `Revive-Setup.exe`). The GitHub Actions workflow `build-installer.yml` builds `Revive-Setup.exe` and a portable `Revive-Windows.zip` (with `Revive.exe`) on every push to `main` and publishes them in a Release tagged `v<version>` (the version comes from `revive_link_flutter/pubspec.yaml`, currently 2.0.0). To ship an update, bump `version:` in `pubspec.yaml` and `_launcherVersion` in `lib/main.dart`, then push.
+Self-update checks read the latest GitHub Release of `tggffoff/revive-launcher` and look for an asset whose name contains `revive` (e.g. `Revive-Setup.exe`). The GitHub Actions workflow `build-installer.yml` builds `Revive-Setup.exe` and a portable `Revive-Windows.zip` (with `Revive.exe`) on every push to `main` and publishes them in a Release tagged `v<version>` (the version comes from `revive_link_flutter/pubspec.yaml`, currently 2.1.0). To ship an update, bump `version:` in `pubspec.yaml` and `_launcherVersion` in `lib/main.dart`, then push.
 
 ## Build
 

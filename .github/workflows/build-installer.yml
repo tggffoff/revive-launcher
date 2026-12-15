@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag de Release (laisse vide pour utiliser 'latest')"
+        description: "Tag de Release (laisse vide pour utiliser v<version> du pubspec)"
         required: false
         default: ""
 
@@ -100,17 +100,43 @@ jobs:
           path: dist/Revive-Setup.exe
           if-no-files-found: error
 
-      - name: Publish Revive-Setup.exe to a Release
+      - name: Package the portable build (Revive-Windows.zip)
+        shell: pwsh
+        run: |
+          $releaseDir = "revive_link_flutter/build/windows/x64/runner/Release"
+          if (-not (Test-Path "$releaseDir/Revive.exe")) { throw "Revive.exe introuvable dans $releaseDir" }
+          Compress-Archive -Path "$releaseDir/*" -DestinationPath "dist/Revive-Windows.zip" -Force
+          Get-Item "dist/Revive-Windows.zip" | Format-List Name, Length
+
+      - name: Publish the Release (v<version>)
         shell: pwsh
         run: |
           $repo = "${{ github.repository }}"
+
+          # Version lue dans pubspec.yaml (ex: 2.1.0+1 -> 2.1.0)
+          $line = Select-String -Path "revive_link_flutter/pubspec.yaml" -Pattern '^version:\s*(\S+)' | Select-Object -First 1
+          if (-not $line) { throw "version introuvable dans pubspec.yaml" }
+          $version = ($line.Matches[0].Groups[1].Value -split '\+')[0]
+
           $tag = $env:TAG
-          if (-not $tag) { $tag = "latest" }
+          if (-not $tag) { $tag = "v$version" }
+          Write-Host "Version: $version  /  Tag: $tag"
+
+          $notes = "Revive Launcher $version - installateur Windows (Revive-Setup.exe) et version portable (Revive-Windows.zip)."
           gh release view "$tag" --repo $repo *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload "$tag" dist/Revive-Setup.exe --clobber --repo $repo
+            gh release upload "$tag" dist/Revive-Setup.exe dist/Revive-Windows.zip --clobber --repo $repo
+            if ($LASTEXITCODE -ne 0) { throw "Upload vers la Release $tag echoue" }
+            gh release edit "$tag" --latest --repo $repo
           } else {
-            gh release create "$tag" dist/Revive-Setup.exe --title "Revive Setup ($tag)" --notes "Installateur Windows de Revive." --repo $repo
+            gh release create "$tag" dist/Revive-Setup.exe dist/Revive-Windows.zip --title "Revive v$version" --notes "$notes" --latest --target "${{ github.sha }}" --repo $repo
+            if ($LASTEXITCODE -ne 0) { throw "Creation de la Release $tag echouee" }
           }
-          if ($LASTEXITCODE -ne 0) { throw "Publication de la Release echouee" }
+
+          # Garde aussi la Release "latest" (anciens liens) a jour.
+          gh release view latest --repo $repo *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload latest dist/Revive-Setup.exe --clobber --repo $repo
+          }
           Write-Host "Lien: https://github.com/$repo/releases/download/$tag/Revive-Setup.exe"
+          exit 0

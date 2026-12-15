@@ -41,7 +41,11 @@ String _joinAtlasBackendInstallPath(List<String> pieces) {
 }
 
 class AtlasBackendInstallSupport {
-  static const String repositorySlug = 'cipherfps/ATLAS-Backend';
+  static const String repositorySlug = 'tggffoff/Revive-backend';
+  static const String backendZipAssetName = 'Revive-Backend-win-x64.zip';
+  static const String backendZipUrl =
+      'https://github.com/$repositorySlug/releases/latest/download/$backendZipAssetName';
+  static const String backendExeName = 'Revive-Backend.exe';
   static const String latestReleaseApi =
       'https://api.github.com/repos/$repositorySlug/releases/latest';
   static const String recentReleasesApi =
@@ -52,6 +56,7 @@ class AtlasBackendInstallSupport {
       '{8C7FECAB-4CE9-43A5-9BB4-3BCE5AF7FB7F}_is1';
 
   static const Set<String> _backendExecutableNames = <String>{
+    'revive-backend.exe',
     'atlas backend.exe',
     'atlas-backend.exe',
     'atlas_gui_flutter.exe',
@@ -71,6 +76,9 @@ class AtlasBackendInstallSupport {
     if (parts.isEmpty) return false;
     final name = parts.last;
 
+    if (name == 'revive-backend.exe' || name == 'revive backend.exe') {
+      return true;
+    }
     if (name == 'atlas backend.exe' ||
         name == 'atlas-backend.exe' ||
         name == 'atlas_gui_flutter.exe') {
@@ -164,6 +172,7 @@ class AtlasBackendInstallSupport {
     if (trimmed.isEmpty) return;
 
     for (final executableName in const <String>[
+      'Revive-Backend.exe',
       'ATLAS Backend.exe',
       'ATLAS-Backend.exe',
       'ATLAS.exe',
@@ -171,6 +180,7 @@ class AtlasBackendInstallSupport {
     ]) {
       yield _joinAtlasBackendInstallPath([trimmed, executableName]);
     }
+    yield _joinAtlasBackendInstallPath([trimmed, 'Revive-Backend', 'Revive-Backend.exe']);
 
     for (final relativeParts in const <List<String>>[
       <String>['dist', 'ATLAS-Backend', 'ATLAS Backend.exe'],
@@ -214,13 +224,25 @@ class AtlasBackendInstallSupport {
   static Iterable<String> installationRootCandidates(
     Map<String, String> environment,
   ) sync* {
+    // Revive Backend, installed next to the launcher by Revive-Setup.exe
+    // ({app}\Revive-Backend) or by the launcher itself.
+    try {
+      final launcherDir = File(Platform.resolvedExecutable).parent.path;
+      yield _joinAtlasBackendInstallPath([launcherDir, 'Revive-Backend']);
+    } catch (_) {
+      // Ignore: resolvedExecutable unavailable.
+    }
     final localAppData = environment['LOCALAPPDATA'];
     if (localAppData != null && localAppData.trim().isNotEmpty) {
       for (final relativeParts in const <List<String>>[
+        <String>['Revive', 'Revive-Backend'],
+        <String>['Programs', 'Revive', 'Revive-Backend'],
+        <String>['Programs', 'Revive-Backend'],
+        <String>['Revive-Backend'],
         <String>['Programs', 'ATLAS Backend'],
         <String>['Programs', 'ATLAS-Backend'],
-        <String>['ATLAS Backend'],
-        <String>['ATLAS Backend', 'ATLAS Backend'],
+        <String>['Revive Backend'],
+        <String>['Revive Backend', 'Revive Backend'],
         <String>['ATLAS'],
       ]) {
         yield _joinAtlasBackendInstallPath([localAppData, ...relativeParts]);
@@ -260,6 +282,13 @@ class AtlasBackendInstallSupport {
   static bool hasBackendPayload(String root) {
     final trimmed = root.trim();
     if (trimmed.isEmpty) return false;
+    // Revive Backend (compiled exe): static/ + responses/ sit next to the exe.
+    if (Directory(_joinAtlasBackendInstallPath([trimmed, 'static'])).existsSync() &&
+        Directory(
+          _joinAtlasBackendInstallPath([trimmed, 'responses']),
+        ).existsSync()) {
+      return true;
+    }
     return _backendPayloadMarkers.every((parts) {
       return File(
         _joinAtlasBackendInstallPath([trimmed, ...parts]),
@@ -272,6 +301,7 @@ class AtlasBackendInstallSupport {
     if (!hasBackendPayload(trimmed)) return false;
 
     for (final executableName in const <String>[
+      'Revive-Backend.exe',
       'ATLAS Backend.exe',
       'ATLAS-Backend.exe',
       'ATLAS.exe',
@@ -1210,7 +1240,7 @@ class LauncherScreen extends StatefulWidget {
 class _LauncherScreenState extends State<LauncherScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   static const String _launcherName = 'Revive';
-  static const String _launcherVersion = '2.0.0';
+  static const String _launcherVersion = '2.1.0';
   static final String _launcherSessionId =
       BackendHealthProtocol.createIdentifier();
   static const String _launcherBuildLabel = 'Stable 2.0.7';
@@ -12296,7 +12326,7 @@ Write-Output 'OK'
     await _saveSettings(toast: false);
     await _stopBackendProxy();
     if (toast && mounted) {
-      _toast('Switched local backend port to 3551 for ATLAS Backend');
+      _toast('Switched local backend port to 3551 for Revive Backend');
     }
   }
 
@@ -12316,7 +12346,7 @@ Write-Output 'OK'
         _settings.backendConnectionType == BackendConnectionType.embedded;
     final name = isEmbedded
         ? _settings.embeddedBackendType.label
-        : 'ATLAS Backend';
+        : 'Revive Backend';
 
     if (mounted) {
       setState(() {
@@ -12554,7 +12584,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       final managedBackendName =
           _settings.backendConnectionType == BackendConnectionType.embedded
           ? _settings.embeddedBackendType.label
-          : 'ATLAS Backend';
+          : 'Revive Backend';
       _toastProgress(
         '$prefix: Starting $managedBackendName...',
         progress: null,
@@ -13582,9 +13612,9 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
                                           settingTile(
                                             icon: Icons.cloud_rounded,
                                             title:
-                                                'Launch ATLAS Backend with Game',
+                                                'Launch Revive Backend with Game',
                                             subtitle:
-                                                'Start ATLAS Backend when launching a session',
+                                                'Start Revive Backend when launching a session',
                                             trailing: Switch(
                                               value: launchBackend,
                                               onChanged: (value) {
@@ -23283,7 +23313,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       );
     } else if (embeddedStep) {
       stepContent = Text(
-        'Having issues with ATLAS Backend? Switch Type to Embedded, choose LawinServer or NeoniteV2, then launch it. These bundled backends include their own Node runtime and packages.',
+        'Having issues with Revive Backend? Switch Type to Embedded, choose LawinServer or NeoniteV2, then launch it. These bundled backends include their own Node runtime and packages.',
         style: TextStyle(
           fontSize: 12.5,
           height: 1.28,
@@ -31744,7 +31774,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
     final managedBackendName =
         _settings.backendConnectionType == BackendConnectionType.embedded
         ? _settings.embeddedBackendType.label
-        : 'ATLAS Backend';
+        : 'Revive Backend';
     // The selected embedded backend may not be installed on disk (the installer
     // makes each backend optional). When missing, the primary action becomes a
     // download instead of a launch.
@@ -32231,16 +32261,16 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
   }) async {
     if (_backendActionBusy) return;
     if (!Platform.isWindows) {
-      _toast('Launching ATLAS Backend is only available on Windows');
+      _toast('Launching Revive Backend is only available on Windows');
       return;
     }
     if (_atlasBackendProcess != null) {
-      _toast('ATLAS Backend is already running');
+      _toast('Revive Backend is already running');
       await _checkBackendNowWithStatus();
       return;
     }
     if (_settings.backendConnectionType != BackendConnectionType.local) {
-      _toast('Switch Backend Type to Local to launch ATLAS Backend');
+      _toast('Switch Backend Type to Local to launch Revive Backend');
       return;
     }
     await _useDefaultPortForManagedBackendLaunch(toast: showProgressToast);
@@ -32258,7 +32288,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
     try {
       await _refreshRuntime(force: true);
       if (_backendOnline) {
-        _toast('ATLAS Backend is already running');
+        _toast('Revive Backend is already running');
         return;
       }
 
@@ -32269,7 +32299,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       }
       if (showProgressToast) {
         _toastProgress(
-          'Starting ATLAS Backend...',
+          'Starting Revive Backend...',
           progress: null,
           indeterminate: true,
         );
@@ -32294,7 +32324,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       unawaited(_cleanupAtlasBackendInstallerIfBackendDetected());
       final backendExe = File(backendExePath);
       final workingDir = backendExe.parent.path;
-      _log('backend', 'Starting installed ATLAS Backend from $backendExePath');
+      _log('backend', 'Starting installed Revive Backend from $backendExePath');
       final process = await Process.start(
         backendExePath,
         const <String>[],
@@ -32308,7 +32338,7 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       _atlasBackendProcess = process;
       _attachProcessLogs(process, source: 'backend');
       process.exitCode.then((code) {
-        _log('backend', 'ATLAS Backend exited with code $code.');
+        _log('backend', 'Revive Backend exited with code $code.');
         if (identical(_atlasBackendProcess, process)) {
           if (mounted) {
             setState(() => _atlasBackendProcess = null);
@@ -32319,12 +32349,12 @@ foreach (\$process in Get-CimInstance Win32_Process -Filter \$candidateFilter) {
       });
       await _rememberBackendExecutablePath(backendExePath);
 
-      if (mounted) _toast('ATLAS Backend launched');
+      if (mounted) _toast('Revive Backend launched');
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       await _refreshRuntime(force: true);
     } catch (error) {
-      _log('backend', 'Failed to launch managed ATLAS Backend: $error');
-      if (mounted) _toast('Failed to launch ATLAS Backend');
+      _log('backend', 'Failed to launch managed Revive Backend: $error');
+      if (mounted) _toast('Failed to launch Revive Backend');
     } finally {
       if (showProgressToast) _toastProgressDismiss();
       if (mounted) {
@@ -32968,8 +32998,8 @@ while (Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue) {
                             Expanded(
                               child: Text(
                                 repairExistingInstall
-                                    ? 'ATLAS Backend Needs Repair'
-                                    : 'ATLAS Backend Not Found',
+                                    ? 'Revive Backend Needs Repair'
+                                    : 'Revive Backend Not Found',
                                 style: TextStyle(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,
@@ -32989,8 +33019,8 @@ while (Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue) {
                         const SizedBox(height: 12),
                         Text(
                           repairExistingInstall
-                              ? 'ATLAS Backend files were found, but the main executable is missing or unavailable. Antivirus software may have removed or quarantined it.'
-                              : 'ATLAS Backend was not found in installed apps. Install it now as a normal standalone app?',
+                              ? 'Revive Backend files were found, but the main executable is missing or unavailable. Antivirus software may have removed or quarantined it.'
+                              : 'Revive Backend was not found. Download and install it now?',
                           style: TextStyle(
                             color: _onSurface(dialogContext, 0.82),
                             fontWeight: FontWeight.w600,
@@ -33121,201 +33151,124 @@ while (Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue) {
     return result ?? 'cancel';
   }
 
+  /// Installs Revive Backend: downloads the release zip and extracts it to
+  /// %LOCALAPPDATA%\\Revive\\Revive-Backend (no installer to click through).
   Future<bool> _installAtlasBackendNormally() async {
     if (!Platform.isWindows) return false;
     final tempDir = Directory(_joinPath([_dataDir.path, 'backend-installer']));
-    var keepInstallerFolder = false;
-    var downloadedInstaller = false;
+    final localAppData =
+        Platform.environment['LOCALAPPDATA'] ?? _dataDir.parent.path;
+    final targetDir = Directory(
+      _joinPath([localAppData, 'Revive', 'Revive-Backend']),
+    );
     _showAtlasBackendInstallDialog(
-      message: 'Resolving installer...',
+      message: 'Downloading Revive Backend...',
       progress: null,
     );
     try {
-      final fetchedInstallerUrl = await _fetchAtlasBackendInstallerUrl();
-      if (fetchedInstallerUrl == null) {
-        _log(
-          'backend',
-          'Unable to resolve backend installer URL from releases.',
-        );
-        _updateAtlasBackendInstallDialog(
-          message: 'Installer not found. Opening release page...',
-          progress: null,
-        );
-        if (mounted) _toast('Unable to resolve backend installer URL');
-        await _openUrl(_atlasBackendLatestReleasePage);
-        return false;
-      }
-      var installerUrl = fetchedInstallerUrl;
-
-      await tempDir.parent.create(recursive: true);
-      if (await tempDir.exists()) {
-        await tempDir.delete(recursive: true);
-      }
+      if (await tempDir.exists()) await tempDir.delete(recursive: true);
       await tempDir.create(recursive: true);
-      _updateAtlasBackendInstallDialog(
-        message: 'Preparing download...',
-        progress: null,
-      );
-
-      final initialUri = Uri.tryParse(installerUrl);
-      final initialLowerPath = (initialUri?.path ?? installerUrl).toLowerCase();
-      var extension = initialLowerPath.endsWith('.msi')
-          ? '.msi'
-          : initialLowerPath.endsWith('.exe')
-          ? '.exe'
-          : '.exe';
-      var installerFile = File(
-        _joinPath([tempDir.path, 'atlas-backend-installer$extension']),
-      );
+      final zipFile = File(_joinPath([tempDir.path, 'Revive-Backend.zip']));
 
       const maxAttempts = 3;
       for (var attempt = 1; attempt <= maxAttempts; attempt++) {
-        if (attempt > 1) {
-          _updateAtlasBackendInstallDialog(
-            message: 'Retrying download... (attempt $attempt/$maxAttempts)',
-            progress: null,
-          );
-          final refreshed = await _fetchAtlasBackendInstallerUrl();
-          if (refreshed != null) installerUrl = refreshed;
-        }
-
-        final uriNow = Uri.tryParse(installerUrl);
-        final lowerPathNow = (uriNow?.path ?? installerUrl).toLowerCase();
-        final nextExtension = lowerPathNow.endsWith('.msi')
-            ? '.msi'
-            : lowerPathNow.endsWith('.exe')
-            ? '.exe'
-            : extension;
-        if (nextExtension != extension) {
-          extension = nextExtension;
-          installerFile = File(
-            _joinPath([tempDir.path, 'atlas-backend-installer$extension']),
-          );
-        }
-
-        _log(
-          'backend',
-          'Downloading ATLAS Backend installer (attempt $attempt/$maxAttempts) from $installerUrl',
-        );
         try {
           await _downloadToFile(
-            installerUrl,
-            installerFile,
+            AtlasBackendInstallSupport.backendZipUrl,
+            zipFile,
             onProgress: (receivedBytes, totalBytes) {
               if (totalBytes == null || totalBytes <= 0) {
                 _updateAtlasBackendInstallDialog(
                   message:
-                      'Downloading installer... ${_formatByteSize(receivedBytes)}',
+                      'Downloading Revive Backend... ${_formatByteSize(receivedBytes)}',
                   progress: null,
                 );
                 return;
               }
-              final progress = (receivedBytes / totalBytes).clamp(0.0, 1.0);
               _updateAtlasBackendInstallDialog(
                 message:
-                    'Downloading installer... ${_formatByteSize(receivedBytes)} / ${_formatByteSize(totalBytes)}',
-                progress: progress.toDouble(),
+                    'Downloading Revive Backend... ${_formatByteSize(receivedBytes)} / ${_formatByteSize(totalBytes)}',
+                progress: (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble(),
               );
             },
           );
           break;
         } catch (error) {
-          _log(
-            'backend',
-            'Backend installer download attempt $attempt failed: $error',
-          );
+          _log('backend', 'Revive Backend download attempt $attempt failed: $error');
           if (attempt >= maxAttempts) rethrow;
           await Future<void>.delayed(Duration(seconds: 2 * attempt));
         }
       }
 
-      final detectedExtension = await _detectWindowsInstallerExtension(
-        installerFile,
-      );
-      if (detectedExtension != null && detectedExtension != extension) {
-        _log(
-          'backend',
-          'Installer type mismatch: expected $extension but detected $detectedExtension. Renaming.',
-        );
-        final corrected = File(
-          _joinPath([
-            tempDir.path,
-            'atlas-backend-installer$detectedExtension',
-          ]),
-        );
-        try {
-          if (await corrected.exists()) await corrected.delete();
-        } catch (_) {
-          // Ignore pre-clean failures.
-        }
-        try {
-          installerFile = await installerFile.rename(corrected.path);
-          extension = detectedExtension;
-        } catch (_) {
-          try {
-            await installerFile.copy(corrected.path);
-            installerFile = corrected;
-            extension = detectedExtension;
-          } catch (_) {
-            // Keep the original file name; still use the detected type for launch.
-            extension = detectedExtension;
-          }
-        }
-      }
-
-      downloadedInstaller = true;
-
       _updateAtlasBackendInstallDialog(
-        message: 'Launching setup...',
+        message: 'Installing Revive Backend...',
         progress: 1,
       );
-      _log('backend', 'Launching setup installer: ${installerFile.path}');
+      final extractDir = Directory(_joinPath([tempDir.path, 'extract']));
+      await extractDir.create(recursive: true);
+      final result = await Process.run('powershell', [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        "Expand-Archive -LiteralPath '${zipFile.path.replaceAll("'", "''")}' "
+            "-DestinationPath '${extractDir.path.replaceAll("'", "''")}' -Force",
+      ]);
+      if (result.exitCode != 0) {
+        throw 'Expand-Archive failed: ${result.stderr}';
+      }
 
-      if (extension == '.msi') {
-        await Process.start('msiexec', [
-          '/i',
-          installerFile.path,
-        ], runInShell: true);
-      } else {
-        await Process.start(
-          installerFile.path,
-          const <String>[],
-          runInShell: true,
-        );
+      // The zip contains a top-level "Revive-Backend" folder.
+      var sourceRoot = extractDir;
+      final nested = Directory(_joinPath([extractDir.path, 'Revive-Backend']));
+      if (await nested.exists()) sourceRoot = nested;
+      if (!await File(
+        _joinPath([sourceRoot.path, AtlasBackendInstallSupport.backendExeName]),
+      ).exists()) {
+        throw 'Revive-Backend.exe not found in the downloaded archive';
       }
-      keepInstallerFolder = true;
-      unawaited(
-        _watchAtlasBackendInstallAndCleanup(
-          tempDir.path,
-          launchAfterInstall: true,
-        ),
-      );
+
+      await targetDir.create(recursive: true);
+      final copy = await Process.run('robocopy', [
+        sourceRoot.path,
+        targetDir.path,
+        '/E',
+        '/NFL',
+        '/NDL',
+        '/NJH',
+        '/NJS',
+        '/NP',
+      ]);
+      // robocopy exit codes below 8 mean success.
+      if (copy.exitCode >= 8) {
+        throw 'Copy failed (robocopy ${copy.exitCode}): ${copy.stdout}';
+      }
+
+      final installedPath = _joinPath([
+        targetDir.path,
+        AtlasBackendInstallSupport.backendExeName,
+      ]);
+      await _rememberBackendExecutablePath(installedPath);
       await _hideAtlasBackendInstallDialog();
-      if (mounted) {
-        _toast(
-          'ATLAS Backend setup launched. Finish setup and Revive will launch it',
-        );
-      }
+      _log('backend', 'Revive Backend installed at $installedPath');
+      if (mounted) _toast('Revive Backend installed. Launching...');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      unawaited(_launchManagedAtlasBackend());
       return true;
     } catch (error) {
       await _hideAtlasBackendInstallDialog();
-      _log('backend', 'ATLAS Backend install failed: $error');
-      if (mounted) _toast('Failed to install ATLAS Backend');
-      if (!downloadedInstaller) {
-        try {
-          if (mounted) _toast('Opening ATLAS Backend release page...');
-          await _openUrl(_atlasBackendLatestReleasePage);
-        } catch (_) {
-          // Ignore browser launch failures.
-        }
+      _log('backend', 'Revive Backend install failed: $error');
+      if (mounted) _toast('Failed to install Revive Backend');
+      try {
+        await _openUrl(_atlasBackendLatestReleasePage);
+      } catch (_) {
+        // Ignore browser launch failures.
       }
       return false;
     } finally {
       await _hideAtlasBackendInstallDialog();
       try {
-        if (!keepInstallerFolder && await tempDir.exists()) {
-          await tempDir.delete(recursive: true);
-        }
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
       } catch (_) {
         // Ignore temp cleanup failures.
       }
@@ -33339,15 +33292,15 @@ while (Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue) {
         if (cleaned) {
           _log(
             'backend',
-            'ATLAS Backend detected at $installedPath. Installer cache cleaned.',
+            'Revive Backend detected at $installedPath. Installer cache cleaned.',
           );
           if (launchAfterInstall) {
             await _rememberBackendExecutablePath(installedPath);
             await _refreshRuntime(force: true);
             if (_backendOnline) {
-              if (mounted) _toast('ATLAS Backend installed and running');
+              if (mounted) _toast('Revive Backend installed and running');
             } else {
-              if (mounted) _toast('ATLAS Backend installed. Launching...');
+              if (mounted) _toast('Revive Backend installed. Launching...');
               await Future<void>.delayed(const Duration(milliseconds: 500));
               unawaited(_launchManagedAtlasBackend());
             }
@@ -33357,10 +33310,10 @@ while (Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue) {
       }
       _log(
         'backend',
-        'ATLAS Backend install watcher timed out before detecting installation.',
+        'Revive Backend install watcher timed out before detecting installation.',
       );
     } catch (error) {
-      _log('backend', 'ATLAS Backend install watcher failed: $error');
+      _log('backend', 'Revive Backend install watcher failed: $error');
     } finally {
       _atlasBackendInstallCleanupWatcherActive = false;
     }
@@ -33545,7 +33498,7 @@ while (Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue) {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Installing ATLAS Backend',
+                                'Installing Revive Backend',
                                 style: TextStyle(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,

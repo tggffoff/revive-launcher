@@ -84,6 +84,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "A
 ; install proceed if a download was skipped or failed (the launcher can still
 ; install the backend later from the Backend tab).
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "data\flutter_assets\assets\backend\*"
+; Revive Backend (Revive-Backend\Revive-Backend.exe + static, responses, config...).
+; Downloaded from the Revive-backend GitHub release when ticked on the first page.
+Source: "{tmp}\revive-backend.zip"; DestDir: "{app}"; Flags: external extractarchive recursesubdirs ignoreversion skipifsourcedoesntexist; Check: WantReviveBackend
 ; NeoniteV2 backend payload (neonite_v2\, node\, bin\atlas_neonitev2.exe)
 Source: "{tmp}\neonitev2-backend.zip"; DestDir: "{app}\data\flutter_assets\assets\backend"; Flags: external extractarchive recursesubdirs ignoreversion skipifsourcedoesntexist; Check: WantNeonite
 ; LawinServer backend payload (lawinserver\, node\, bin\atlas_lawinserver.exe)
@@ -105,6 +108,8 @@ Filename: "{app}\{#ExecutableName}"; Description: "{cm:LaunchProgram,{#MyAppName
 
 [Code]
 const
+  ReviveBackendUrl =
+    'https://github.com/tggffoff/Revive-backend/releases/latest/download/Revive-Backend-win-x64.zip';
   NeoniteBackendUrl =
     'https://raw.githubusercontent.com/tggffoff/revive-launcher/main/backends/neonitev2-backend.zip';
   LawinBackendUrl =
@@ -117,6 +122,10 @@ var
   DefenderIntroLabel: TNewStaticText;
   DefenderDetailsLabel: TNewStaticText;
   DefenderExclusionsCheckBox: TNewCheckBox;
+  ReviveBackendPage: TWizardPage;
+  ReviveBackendIntroLabel: TNewStaticText;
+  ReviveBackendDetailsLabel: TNewStaticText;
+  ReviveBackendCheckBox: TNewCheckBox;
   BackendOptionsPage: TWizardPage;
   BackendIntroLabel: TNewStaticText;
   BackendDetailsLabel: TNewStaticText;
@@ -128,6 +137,16 @@ var
   TailscaleCheckBox: TNewCheckBox;
   TailscaleInstallQueued: Boolean;
   BackendDownloadPage: TDownloadWizardPage;
+
+function WantReviveBackend: Boolean;
+begin
+  Result := Assigned(ReviveBackendCheckBox) and ReviveBackendCheckBox.Checked;
+end;
+
+function ReviveBackendAlreadyInstalled: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{localappdata}\Revive\Revive-Backend\Revive-Backend.exe'));
+end;
 
 function WantNeonite: Boolean;
 begin
@@ -141,7 +160,7 @@ end;
 
 function WantEitherBackend: Boolean;
 begin
-  Result := WantNeonite or WantLawin;
+  Result := WantReviveBackend or WantNeonite or WantLawin;
 end;
 
 function TailscaleAlreadyInstalled: Boolean;
@@ -202,6 +221,16 @@ begin
   StringChangeEx(Result, '''', '''''', True);
 end;
 
+// Extra Defender exclusion entry (the backend folder) when Revive Backend is installed.
+function ReviveBackendExclusionItem: string;
+begin
+  Result := '';
+  if WantReviveBackend then
+    Result :=
+      ','#13#10 + '    ''' +
+      PowerShellQuoted(ExpandConstant('{app}\Revive-Backend')) + '''';
+end;
+
 function ShouldApplyDefenderExclusions: Boolean;
 begin
   Result :=
@@ -211,6 +240,55 @@ end;
 
 procedure InitializeWizard;
 begin
+  ReviveBackendPage := CreateCustomPage(
+    wpWelcome,
+    'Revive Backend',
+    'Installer Revive Backend avec le launcher / Install Revive Backend with the launcher.'
+  );
+
+  ReviveBackendIntroLabel := TNewStaticText.Create(ReviveBackendPage);
+  ReviveBackendIntroLabel.Parent := ReviveBackendPage.Surface;
+  ReviveBackendIntroLabel.Left := 0;
+  ReviveBackendIntroLabel.Top := 0;
+  ReviveBackendIntroLabel.Width := ReviveBackendPage.SurfaceWidth;
+  ReviveBackendIntroLabel.AutoSize := False;
+  ReviveBackendIntroLabel.WordWrap := True;
+  ReviveBackendIntroLabel.Font.Style := [fsBold];
+  ReviveBackendIntroLabel.Caption :=
+    'Revive Backend is the local server Revive uses to host your games. / Revive Backend est le serveur local utilis'#233' par Revive pour h'#233'berger vos parties.';
+  WizardForm.AdjustLabelHeight(ReviveBackendIntroLabel);
+
+  ReviveBackendDetailsLabel := TNewStaticText.Create(ReviveBackendPage);
+  ReviveBackendDetailsLabel.Parent := ReviveBackendPage.Surface;
+  ReviveBackendDetailsLabel.Left := 0;
+  ReviveBackendDetailsLabel.Top :=
+    ReviveBackendIntroLabel.Top + ReviveBackendIntroLabel.Height + ScaleY(12);
+  ReviveBackendDetailsLabel.Width := ReviveBackendPage.SurfaceWidth;
+  ReviveBackendDetailsLabel.AutoSize := False;
+  ReviveBackendDetailsLabel.WordWrap := True;
+  ReviveBackendDetailsLabel.Caption :=
+    'Tick the box below and Setup downloads and installs Revive Backend for you (internet connection required while installing). It is placed in the "Revive-Backend" folder inside the Revive folder, and Revive finds it automatically.' + #13#10#13#10 +
+    'Cochez la case ci-dessous : Setup t'#233'l'#233'charge et installe Revive Backend directement (connexion internet requise pendant l''installation). Il est plac'#233' dans le dossier "Revive-Backend" du dossier Revive, et Revive le d'#233'tecte automatiquement.';
+  WizardForm.AdjustLabelHeight(ReviveBackendDetailsLabel);
+
+  ReviveBackendCheckBox := TNewCheckBox.Create(ReviveBackendPage);
+  ReviveBackendCheckBox.Parent := ReviveBackendPage.Surface;
+  ReviveBackendCheckBox.Left := 0;
+  ReviveBackendCheckBox.Top :=
+    ReviveBackendDetailsLabel.Top + ReviveBackendDetailsLabel.Height + ScaleY(16);
+  ReviveBackendCheckBox.Width := ReviveBackendPage.SurfaceWidth;
+  ReviveBackendCheckBox.Height := ScaleY(24);
+  if ReviveBackendAlreadyInstalled then begin
+    // Already installed: don't overwrite its config/profiles unless asked to.
+    ReviveBackendCheckBox.Checked := False;
+    ReviveBackendCheckBox.Caption :=
+      'Reinstall / update Revive Backend (already installed) / R'#233'installer / mettre '#224' jour';
+  end else begin
+    ReviveBackendCheckBox.Checked := True;
+    ReviveBackendCheckBox.Caption :=
+      'Install Revive Backend (recommended) / Installer Revive Backend (recommand'#233')';
+  end;
+
   DefenderOptionsPage := CreateCustomPage(
     wpSelectDir,
     'Allow bundled DLL support',
@@ -362,6 +440,8 @@ begin
     Exit;
 
   BackendDownloadPage.Clear;
+  if WantReviveBackend then
+    BackendDownloadPage.Add(ReviveBackendUrl, 'revive-backend.zip', '');
   if WantNeonite then
     BackendDownloadPage.Add(NeoniteBackendUrl, 'neonitev2-backend.zip', '');
   if WantLawin then
@@ -378,7 +458,7 @@ begin
         Result := False;
       end else begin
         SuppressibleMsgBox(
-          'The selected backend(s) could not be downloaded right now:' + #13#10 +
+          'The selected backend(s) could not be downloaded right now / Impossible de t'#233'l'#233'charger le backend pour le moment :' + #13#10 +
           AddPeriod(GetExceptionMessage) + #13#10#13#10 +
           'Setup will continue. You can install the backend later from the Backend tab inside Revive.',
           mbInformation, MB_OK, IDOK);
@@ -411,7 +491,7 @@ begin
     '  $paths = @('#13#10 +
     '    ''' +
     PowerShellQuoted(ExpandConstant('{app}\data\flutter_assets\assets\dlls')) +
-    ''''#13#10 +
+    '''' + ReviveBackendExclusionItem + #13#10 +
     '  )'#13#10 +
     '  $existing = @((Get-MpPreference).ExclusionPath)'#13#10 +
     '  foreach ($rawPath in $paths) {'#13#10 +
